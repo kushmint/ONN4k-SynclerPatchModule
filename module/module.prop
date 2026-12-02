@@ -1,0 +1,6 @@
+id=onn_syncler_fel
+name=onn 4K Pro Syncler DV FEL
+version=2026.11.26.2
+versionCode=2026112602
+author=kushmint
+description=Dolby Vision profile 7 FEL in Syncler's built-in player (needs Zygisk and the onn_dvfel module). Personal use.
