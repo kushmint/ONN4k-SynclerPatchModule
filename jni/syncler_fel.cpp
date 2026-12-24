@@ -5,6 +5,7 @@
 //   configure:        video/dolby-vision with profile DvheDtb (P7) -> profile DvheSt (8.1, as Kodi on jarvis2)
 //   first AU:         dvfp_probe -> dvfp_open(FEL) (or CONVERT for MEL / no module)
 //   every AU:         dvfp_filter -> queue the result -> dvfp_commit(pts) / dvfp_drop
+//   first 48 AUs:     24 fps and Syncler's auto refresh rate on -> ask for 23.976 Hz (display_mode.h)
 //   flush:            dvfp_flush;  stop / reset / release: dvfp_close
 // libdvfelplay (the released build) is read from the module dir before specialization and loaded from a memfd.
 //
@@ -32,6 +33,8 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
+
+#include "display_mode.h"
 
 static const char* kTargetPackage = "com.syncler";
 static const char* kLibName = "libdvfelplay.so";
@@ -97,6 +100,7 @@ struct CodecState
   int probes = 0;
   bool decided = false; // probed: handle opened or passthrough chosen
   dvfp* h = nullptr;
+  FrameRateProbe rate;
   uint64_t queued = 0, filtered = 0, shrunk_bytes = 0, too_big = 0, drops = 0;
   // from native_setup / native_setCallback, for the P8 decoder swap
   std::string name;
@@ -160,6 +164,7 @@ static void closeHandleLocked(CodecState* s, const char* why)
   }
   s->decided = false;
   s->probes = 0;
+  s->rate.reset();
   s->queued = s->filtered = s->shrunk_bytes = s->too_big = s->drops = 0;
 }
 
@@ -465,6 +470,13 @@ static void h_queueInputBuffer(JNIEnv* env, jobject thiz, jint index, jint offse
     return; // the exception goes to the caller
   }
   F.commit(s->h, ptsUs);
+  float fps = 0;
+  if (s->rate.add(ptsUs, &fps))
+  {
+    LOGI("stream is %.2f fps", fps);
+    if (isFilmRate(fps))
+      display_mode::request();
+  }
   s->queued++;
   s->filtered++;
   if ((size_t)size > outSize)
@@ -677,6 +689,7 @@ public:
                                {"native_setup", "(Ljava/lang/String;ZZII)V", (void*)h_setup},
                                {"native_setCallback", "(Landroid/media/MediaCodec$Callback;)V",
                                 (void*)h_setCallback}};
+    display_mode::init(env_);
     api_->hookJniNativeMethods(env_, "android/media/MediaCodec", hooks, 8);
     o_setup = (decltype(o_setup))hooks[6].fnPtr;
     o_setCallback = (decltype(o_setCallback))hooks[7].fnPtr;

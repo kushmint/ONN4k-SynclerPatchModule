@@ -37,6 +37,16 @@ No LSPosed is needed, and nothing in Syncler's APK is changed. Turn the module o
      ```
 4. **Syncler.** Set Syncler to use its built-in player (not an external one), then play a FEL title.
 
+### Refresh rate
+
+The module follows Syncler's own **Enable auto refresh rate** setting (EXO player settings, off by default):
+
+- **On:** 24 fps Dolby Vision profile 7 titles switch the display to 23.976 Hz about a second after playback starts.
+  Syncler's own switch can take much longer on big files, because it reads the file a second time first.
+- **Off:** the module leaves the display alone, so it stays at 60 Hz if that is what you use.
+
+A change counts from the next title you play.
+
 ### Check it is working
 
 ```sh
@@ -98,6 +108,8 @@ It is 32-bit only, so in a 64-bit process the hook stays off (the arm64 library 
 - P7 without EL, P7 MEL, P8.1, HDR10: clean picture, no green frames.
 - Seeking: pairing continues, clean picture. ExoPlayer drops some frames around each seek, the same on untouched HDR10.
 - Dolby Vision TV (display-led), Syncler 2.1.8.1: 35 s smoke test, FEL on, 585 paired, 0 lost after start-up.
+
+- Refresh rate, 2026.12.24.1 (15 s plays, display at 60 Hz before): setting on -> 23.976 Hz; off, or never set -> stays at 60 Hz. FEL on in all three.
 
 Not tested yet: long plays, real debrid streams, P5.
 

@@ -10,7 +10,7 @@ for abi in armeabi-v7a:armv7a-linux-androideabi26 arm64-v8a:aarch64-linux-androi
   a=${abi%%:*}; t=${abi#*:}
   $TC/clang++ --target=$t -std=c++17 -O2 -fPIC -shared -fvisibility=hidden -fno-exceptions -fno-rtti \
     -ffile-prefix-map="$PWD"=. -static-libstdc++ -Wall -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-s \
-    jni/syncler_fel.cpp -o $B/zip/zygisk/$a.so -llog -ldl
+    jni/syncler_fel.cpp -o $B/zip/zygisk/$a.so -llog -ldl -landroid
 done
 cp module/module.prop $B/zip/
 cp lib/libdvfelplay.so $B/zip/
